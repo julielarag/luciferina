@@ -1,3 +1,39 @@
+@import url("https://use.typekit.net/cku3fiw.css");
+
+@font-face {
+  font-family: "Luciferina";
+  font-style: normal;
+  font-weight: 900;
+  src: url("./luciferinaVF.woff2") format("woff2"),
+    url("./luciferinaVF.woff") format("woff");
+
+
+}
+
+:root {
+  color-scheme: dark;
+  font-family: "poppins", "Helvetica Neue", Arial, sans-serif;
+  color: #e7f7fa;
+  background: #07131a;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --particle-color: #00dbff;
+  --font-title: 'Luciferina';
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.luciferina {
+  font-family: var(--font-title), "poppins", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--particle-color);
+  text-transform: uppercase;
+}
+
 :root {
   color-scheme: dark;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
@@ -7,18 +43,25 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --particle-color: #00dbff;
+  --muted-text: #99b1b8;
+  --footer-height: 56px;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
 body {
   min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
   background:
-    radial-gradient(ellipse at 50% 46%, rgb(0 219 255 / 5%), transparent 48%),
+    radial-gradient(ellipse at 50% 46%, rgb(0 219 255 / 6%), transparent 55%),
     #07131a;
 }
 
@@ -26,26 +69,53 @@ button {
   font: inherit;
 }
 
-.app-shell {
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-  padding: 28px 32px 32px;
+/* Canvas: todas las partículas (logotipo, keywords y plancton). */
+#scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
+#scene.is-pointer {
+  cursor: pointer;
+}
+
+/* Encabezado visible tras explorar. */
 .topbar {
-  z-index: 1;
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 28px;
+  padding: 28px 32px 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 600ms ease, transform 600ms ease, visibility 0s linear 600ms;
 }
 
-.intro {
-  min-width: 220px;
+body.is-exploring .topbar {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 900ms, 900ms, 0s;
 }
 
-h1 {
+.topbar>* {
+  pointer-events: auto;
+}
+
+.topbar h2 {
   margin: 0;
   font-size: clamp(1.35rem, 2.2vw, 2rem);
   font-weight: 700;
@@ -66,12 +136,6 @@ h1 {
   color: var(--particle-color);
 }
 
-.instructions {
-  margin: 8px 0 0;
-  color: #99b1b8;
-  font-size: 0.88rem;
-}
-
 .species-filters {
   display: flex;
   flex-wrap: wrap;
@@ -89,14 +153,15 @@ h1 {
   justify-content: center;
   gap: 6px;
   padding: 10px 8px;
-  border: 1px solid rgb(187 221 229 / 24%);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 3%);
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 55%);
   color: #c5d8dd;
   cursor: pointer;
   font-size: 0.75rem;
   line-height: 1.2;
   text-align: center;
+  backdrop-filter: blur(6px);
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 
@@ -109,129 +174,112 @@ h1 {
 
 .species-button:hover,
 .species-button:focus-visible {
-  border-color: rgb(0 219 255 / 70%);
   color: #fff;
 }
 
 .species-button.is-active {
-  border-color: var(--particle-color);
-  background: rgb(0 219 255 / 12%);
+  background: rgb(0 0 0 / 55%);
   color: var(--particle-color);
 }
 
-.visualization {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  width: 100%;
-  padding: 30px 0 80px;
-  overflow: visible;
-}
-
-.stage {
-  position: relative;
-  width: min(100%, 1235px);
-  aspect-ratio: 1234.79 / 140.84;
-  isolation: isolate;
-}
-
-.inactive-artwork,
-.particle-layer,
-.particle-layer svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.inactive-artwork {
-  z-index: 0;
-  object-fit: fill;
-  opacity: 0.24;
-  pointer-events: none;
-  user-select: none;
-}
-
-.particle-layer svg {
+/* Pantalla de bienvenida: el canvas dibuja el logotipo dentro de .logo-slot. */
+.welcome {
+  position: fixed;
+  inset: 0 0 var(--footer-height);
   z-index: 1;
-  display: block;
-  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px 16px;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 700ms ease, transform 700ms ease, visibility 0s linear 700ms;
 }
 
-.particle-shape {
-  fill: var(--particle-color) !important;
+body.is-exploring .welcome {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+}
+
+.logo-slot {
+  width: min(100%, 1100px);
+  aspect-ratio: 1550.31 / 159.15;
+  margin: 0 0 12px;
+}
+
+.welcome-text {
+  max-width: 580px;
+  margin: 0;
+  color: #b6cbd0;
+  font-size: clamp(0.9rem, 1.4vw, 1.02rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.cta {
+  padding: 14px 30px;
+  border: 1px solid rgb(0 219 255 / 65%);
+  border-radius: 0;
+  background: rgb(0 0 0 / 10%);
+  color: #e7f7fa;
   cursor: pointer;
-  opacity: 0.88;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: opacity 180ms ease, filter 180ms ease, transform 180ms ease;
-  -webkit-tap-highlight-color: transparent;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  pointer-events: auto;
+  text-transform: uppercase;
+  font-family: var(--font-title), "poppins", "Helvetica Neue", Arial, sans-serif;
+  box-shadow: 0 0 24px rgb(0 219 255 / 18%);
+  transition: background 180ms ease, box-shadow 180ms ease, color 180ms ease;
 }
 
-.particle-shape:hover,
-.particle-shape:focus-visible {
-  filter: drop-shadow(0 0 4px rgb(0 219 255 / 78%));
-  opacity: 1;
-  transform: scale(1.1);
-}
-
-.particle-shape:focus {
+.cta:hover,
+.cta:focus-visible {
+  background: rgb(0 0 0 / 22%);
+  box-shadow: 0 0 34px rgb(0 219 255 / 38%);
+  color: #fff;
   outline: none;
 }
 
-.particle-shape:focus-visible {
-  stroke: #fff;
-  stroke-width: 1.5px;
-}
-
-.particle-shape.is-selected {
-  fill: #fff !important;
-  stroke: #fff;
-  stroke-width: 1.5px;
-}
-
-.particle-shape.is-related {
-  fill: #b6f8ff !important;
-}
-
-.particle-shape.is-selected {
-  filter: none;
-  opacity: 1;
-  transform: scale(1.15);
-}
-
-.particle-shape.is-related {
-  filter: drop-shadow(0 0 5px rgb(0 219 255 / 90%))
-    drop-shadow(0 0 11px rgb(0 219 255 / 48%));
-  opacity: 1;
-}
-
-.particle-shape.is-species-match {
-  filter: drop-shadow(0 0 5px rgb(0 219 255 / 92%))
-    drop-shadow(0 0 12px rgb(0 219 255 / 50%));
-  opacity: 1;
-}
-
-.particle-shape.is-species-muted {
-  filter: none;
-  opacity: 0.12;
+/* Pie fijo con la instrucción. */
+.footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  min-height: var(--footer-height);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 16px 14px;
   pointer-events: none;
-  cursor: default;
+  text-align: center;
 }
 
-.particle-shape.is-species-muted.is-selected {
-  filter: none;
-  opacity: 0.3;
+.hint {
+  margin: 0;
+  color: #c5d8dd;
+  font-size: 0.85rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease;
+}
+
+body.is-exploring.is-dispersed .hint {
+  opacity: 1;
+  visibility: visible;
 }
 
 .app-status {
-  position: fixed;
-  bottom: 20px;
-  left: 24px;
-  z-index: 2;
   margin: 0;
-  color: #8fa9b1;
-  font-size: 0.72rem;
+  color: #6f8a92;
+  font-size: 0.68rem;
 }
 
 .app-status:empty {
@@ -239,22 +287,23 @@ h1 {
 }
 
 .app-status.is-error {
-  max-width: min(560px, calc(100vw - 48px));
+  max-width: min(560px, calc(100vw - 32px));
   color: #ffb7a9;
+  font-size: 0.8rem;
 }
 
 .definition-panel {
   position: fixed;
   right: 24px;
-  bottom: 24px;
+  bottom: calc(var(--footer-height) + 8px);
   z-index: 3;
-  width: min(370px, calc(100vw - 48px));
+  width: min(370px, calc(100vw - 32px));
   max-height: min(45vh, 360px);
   padding: 20px 22px;
   overflow-y: auto;
-  border: 1px solid rgb(0 219 255 / 30%);
-  border-radius: 12px;
-  background: rgb(7 19 26 / 94%);
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 94%);
   box-shadow: 0 12px 40px rgb(0 0 0 / 28%), 0 0 24px rgb(0 219 255 / 7%);
   backdrop-filter: blur(14px);
 }
@@ -267,7 +316,9 @@ h1 {
   margin: 0 0 10px;
   color: #f0fbfd;
   font-size: 1.1rem;
-  font-weight: 500;
+  font-family: var(--font-title), "poppins", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
 }
 
 .definition-text {
@@ -277,78 +328,110 @@ h1 {
   line-height: 1.55;
 }
 
-@media (max-width: 760px) {
-  body {
-    min-width: 0;
-  }
+.definition-meta {
+  margin: 12px 0 0;
+  color: #7fdcef;
+  font-size: 0.74rem;
+}
 
-  .app-shell {
-    padding: 20px 18px 28px;
+/* Botones accesibles por teclado; el anillo de foco se dibuja en el canvas. */
+.keyword-targets button {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.particle-controls {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+}
+
+body.is-exploring .particle-controls {
+  top: auto;
+  bottom: calc(var(--footer-height) + 8px);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --footer-height: 64px;
   }
 
   .topbar {
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
+    padding: 16px 16px 0;
+  }
+
+  .topbar h2 {
+    font-size: 1.2rem;
   }
 
   .species-filters {
-    align-self: flex-end;
-    justify-content: flex-end;
+    align-self: stretch;
     flex-wrap: nowrap;
+    justify-content: flex-start;
     gap: 6px;
   }
 
   .species-button {
-    width: 86px;
-    min-height: 100px;
+    width: calc((100vw - 44px) / 3);
+    min-height: 84px;
     padding: 6px;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
   }
 
   .species-button img {
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
   }
 
-  .visualization {
-    display: block;
-    width: auto;
-    margin: 0 -18px;
-    padding: 24px 0 100px;
-    overflow: visible;
-  }
-
-  .stage {
-    width: 100%;
-    max-width: none;
-    margin: 0 auto;
-    aspect-ratio: auto;
-  }
-
-  .inactive-artwork {
-    display: none;
+  .welcome {
+    gap: 22px;
   }
 
   .definition-panel {
-    right: 12px;
-    bottom: 12px;
-    width: min(370px, calc(100vw - 24px));
+    right: 16px;
+    left: 16px;
+    width: auto;
     max-height: 38vh;
     padding: 16px 18px;
   }
 
-  .app-status {
-    bottom: 14px;
-    left: 14px;
-    font-size: 0.65rem;
+  .hint {
+    font-size: 0.8rem;
+  }
+
+  body.is-exploring .particle-controls {
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+    left: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

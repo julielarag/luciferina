@@ -5,403 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#07131a">
     <title>Luciferina — Redes de bioluminiscencia</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-        color: #e7f7fa;
-        background: #07131a;
-        font-synthesis: none;
-        text-rendering: optimizeLegibility;
-        -webkit-font-smoothing: antialiased;
-        --particle-color: #00dbff;
-        --muted-text: #99b1b8;
-        --footer-height: 56px;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-      }
-
-      body {
-        min-width: 320px;
-        background:
-          radial-gradient(ellipse at 50% 46%, rgb(0 219 255 / 6%), transparent 55%),
-          #07131a;
-      }
-
-      button {
-        font: inherit;
-      }
-
-      /* Canvas: todas las partículas (logotipo, keywords y plancton). */
-      #scene {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        display: block;
-        width: 100%;
-        height: 100%;
-        touch-action: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      #scene.is-pointer {
-        cursor: pointer;
-      }
-
-      /* Encabezado visible tras explorar. */
-      .topbar {
-        position: fixed;
-        top: 0;
-        right: 0;
-        left: 0;
-        z-index: 2;
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 28px;
-        padding: 28px 32px 0;
-        pointer-events: none;
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-8px);
-        transition: opacity 600ms ease, transform 600ms ease, visibility 0s linear 600ms;
-      }
-
-      body.is-exploring .topbar {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-        transition-delay: 900ms, 900ms, 0s;
-      }
-
-      .topbar > * {
-        pointer-events: auto;
-      }
-
-      .topbar h2 {
-        margin: 0;
-        font-size: clamp(1.35rem, 2.2vw, 2rem);
-        font-weight: 700;
-        letter-spacing: -0.035em;
-      }
-
-      .home-link {
-        color: inherit;
-        text-decoration: none;
-      }
-
-      .home-link span {
-        display: block;
-      }
-
-      .home-link:hover,
-      .home-link:focus-visible {
-        color: var(--particle-color);
-      }
-
-      .species-filters {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 8px;
-        max-width: 670px;
-      }
-
-      .species-button {
-        display: flex;
-        width: 128px;
-        min-height: 112px;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 10px 8px;
-        border: 0;
-        border-radius: 0;
-        background: rgb(0 0 0 / 55%);
-        color: #c5d8dd;
-        cursor: pointer;
-        font-size: 0.75rem;
-        line-height: 1.2;
-        text-align: center;
-        backdrop-filter: blur(6px);
-        transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
-      }
-
-      .species-button img {
-        display: block;
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
-      }
-
-      .species-button:hover,
-      .species-button:focus-visible {
-        color: #fff;
-      }
-
-      .species-button.is-active {
-        background: rgb(0 0 0 / 55%);
-        color: var(--particle-color);
-      }
-
-      /* Pantalla de bienvenida: el canvas dibuja el logotipo dentro de .logo-slot. */
-      .welcome {
-        position: fixed;
-        inset: 0 0 var(--footer-height);
-        z-index: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 28px;
-        padding: 24px 16px;
-        text-align: center;
-        pointer-events: none;
-        transition: opacity 700ms ease, transform 700ms ease, visibility 0s linear 700ms;
-      }
-
-      body.is-exploring .welcome {
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(12px);
-      }
-
-      .logo-slot {
-        width: min(100%, 1100px);
-        aspect-ratio: 1550.31 / 159.15;
-        margin: 0 0 12px;
-      }
-
-      .welcome-text {
-        max-width: 580px;
-        margin: 0;
-        color: #b6cbd0;
-        font-size: clamp(0.9rem, 1.4vw, 1.02rem);
-        line-height: 1.65;
-        text-wrap: pretty;
-      }
-
-      .cta {
-        padding: 14px 30px;
-        border: 1px solid rgb(0 219 255 / 65%);
-        border-radius: 0;
-        background: rgb(0 0 0 / 10%);
-        color: #e7f7fa;
-        cursor: pointer;
-        font-size: 0.95rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        pointer-events: auto;
-        box-shadow: 0 0 24px rgb(0 219 255 / 18%);
-        transition: background 180ms ease, box-shadow 180ms ease, color 180ms ease;
-      }
-
-      .cta:hover,
-      .cta:focus-visible {
-        background: rgb(0 0 0 / 22%);
-        box-shadow: 0 0 34px rgb(0 219 255 / 38%);
-        color: #fff;
-        outline: none;
-      }
-
-      /* Pie fijo con la instrucción. */
-      .footer {
-        position: fixed;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 2;
-        display: flex;
-        min-height: var(--footer-height);
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        padding: 10px 16px 14px;
-        pointer-events: none;
-        text-align: center;
-      }
-
-      .hint {
-        margin: 0;
-        color: #c5d8dd;
-        font-size: 0.85rem;
-      }
-
-      .app-status {
-        margin: 0;
-        color: #6f8a92;
-        font-size: 0.68rem;
-      }
-
-      .app-status:empty {
-        display: none;
-      }
-
-      .app-status.is-error {
-        max-width: min(560px, calc(100vw - 32px));
-        color: #ffb7a9;
-        font-size: 0.8rem;
-      }
-
-      .definition-panel {
-        position: fixed;
-        right: 24px;
-        bottom: calc(var(--footer-height) + 8px);
-        z-index: 3;
-        width: min(370px, calc(100vw - 32px));
-        max-height: min(45vh, 360px);
-        padding: 20px 22px;
-        overflow-y: auto;
-        border: 0;
-        border-radius: 0;
-        background: rgb(0 0 0 / 94%);
-        box-shadow: 0 12px 40px rgb(0 0 0 / 28%), 0 0 24px rgb(0 219 255 / 7%);
-        backdrop-filter: blur(14px);
-      }
-
-      .definition-panel[hidden] {
-        display: none;
-      }
-
-      .definition-panel h2 {
-        margin: 0 0 10px;
-        color: #f0fbfd;
-        font-size: 1.1rem;
-        font-weight: 500;
-      }
-
-      .definition-text {
-        margin: 0;
-        color: #b6cbd0;
-        font-size: 0.84rem;
-        line-height: 1.55;
-      }
-
-      .definition-meta {
-        margin: 12px 0 0;
-        color: #7fdcef;
-        font-size: 0.74rem;
-      }
-
-      /* Botones accesibles por teclado; el anillo de foco se dibuja en el canvas. */
-      .keyword-targets button {
-        position: fixed;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        clip-path: inset(50%);
-        border: 0;
-        white-space: nowrap;
-      }
-
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-
-      .particle-controls {
-        position: fixed;
-        top: 12px;
-        left: 12px;
-        z-index: 5;
-      }
-
-      body.is-exploring .particle-controls {
-        top: auto;
-        bottom: calc(var(--footer-height) + 8px);
-      }
-
-      @media (max-width: 760px) {
-        :root {
-          --footer-height: 64px;
-        }
-
-        .topbar {
-          flex-direction: column;
-          gap: 14px;
-          padding: 16px 16px 0;
-        }
-
-        .topbar h2 {
-          font-size: 1.2rem;
-        }
-
-        .species-filters {
-          align-self: stretch;
-          flex-wrap: nowrap;
-          justify-content: flex-start;
-          gap: 6px;
-        }
-
-        .species-button {
-          width: calc((100vw - 44px) / 3);
-          min-height: 84px;
-          padding: 6px;
-          font-size: 0.66rem;
-        }
-
-        .species-button img {
-          width: 40px;
-          height: 40px;
-        }
-
-        .welcome {
-          gap: 22px;
-        }
-
-        .definition-panel {
-          right: 16px;
-          left: 16px;
-          width: auto;
-          max-height: 38vh;
-          padding: 16px 18px;
-        }
-
-        .hint {
-          font-size: 0.8rem;
-        }
-
-        body.is-exploring .particle-controls {
-          top: 8px;
-          right: 8px;
-          bottom: auto;
-          left: auto;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          transition-duration: 0.01ms !important;
-          transition-delay: 0s !important;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="css/style.css">
+   <link rel="icon" type="image/png" href="favicon/favicon-96x96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml" href="favicon/favicon.svg" />
+<link rel="shortcut icon" href="favicon/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png" />
+<link rel="manifest" href="favicon/site.webmanifest" />
   </head>
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
 
     <header class="topbar" id="topbar">
       <h2>
-        <a class="home-link" href="index.html">
+        <a class="home-link luciferina" href="index.html">
           <span>Redes inteligentes detrás</span>
           <span>de la bioluminiscencia</span>
         </a>
@@ -430,7 +46,7 @@
 
     <footer class="footer">
       <p class="hint">Haz click en las partículas para ver sus conexiones.</p>
-      <p class="app-status" id="app-status" role="status">Cargando datos y partículas…</p>
+      <p class="app-status" id="app-status" role="status"></p>
     </footer>
 
     <script type="module">
@@ -874,7 +490,6 @@
               vx: 0, vy: 0, e: 0,
             });
           }
-          this.updateStatus();
         }
 
         // -------------------------------------------------------------------
@@ -992,6 +607,10 @@
               ? Math.min(this.targetProgress, this.progress + step)
               : Math.max(this.targetProgress, this.progress - step);
           }
+          document.body.classList.toggle(
+            "is-dispersed",
+            this.progress === 1 && this.targetProgress === 1,
+          );
 
           let segment = null;
           const pointer = this.pointer;
@@ -1255,13 +874,6 @@
             context.stroke();
           }
           context.globalAlpha = 1;
-        }
-
-        updateStatus() {
-          const status = document.querySelector("#app-status");
-          if (status.classList.contains("is-error")) return;
-          const total = this.anchored.length + this.plankton.length;
-          status.textContent = `${this.data.keywords.size} keywords · ${this.data.species.size} especies · ${total.toLocaleString("es-MX")} partículas`;
         }
       }
 
