@@ -219,6 +219,10 @@ body.is-exploring .welcome {
   text-wrap: pretty;
 }
 
+.welcome-highlight {
+  font-weight: 700;
+}
+
 .cta {
   padding: 14px 30px;
   border: 1px solid rgb(0 219 255 / 65%);
