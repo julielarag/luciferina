@@ -39,9 +39,11 @@
     <div class="keyword-targets" id="keyword-targets" role="group" aria-label="Partículas interactivas de keywords"></div>
 
     <aside class="definition-panel" id="definition-panel" aria-live="polite" hidden>
-      <h2 id="definition-title"></h2>
+      <div class="definition-heading">
+        <h2 id="definition-title"></h2>
+        <p class="definition-meta" id="definition-meta"></p>
+      </div>
       <p class="definition-text" id="definition-text"></p>
-      <p class="definition-meta" id="definition-meta"></p>
     </aside>
 
     <footer class="footer">
@@ -347,9 +349,12 @@
           const slot = this.logoSlot.getBoundingClientRect();
           this.logo = { x: slot.left, y: slot.top, w: slot.width, h: slot.height };
 
-          this.field = { x: 0, y: 0, w: this.width, h: this.height };
-          this.layoutKeywords();
-          if (document.body.classList.contains("is-exploring")) this.pushKeywordsFromOverlays();
+          this.isMobile = this.width <= 760;
+          this.updateFieldBounds();
+          this.layoutKeywords(this.isMobile);
+          if (document.body.classList.contains("is-exploring") && !this.isMobile) {
+            this.pushKeywordsFromOverlays();
+          }
 
           if (this.previousSize) {
             const scaleX = this.width / this.previousSize.w;
@@ -362,9 +367,29 @@
           this.previousSize = { w: this.width, h: this.height };
         }
 
+        updateFieldBounds() {
+          if (!this.isMobile) {
+            this.field = { x: 0, y: 0, w: this.width, h: this.height };
+            return;
+          }
+
+          const panel = document.querySelector(".definition-panel");
+          const top = this.topbar.offsetTop + this.topbar.offsetHeight + 12;
+          const panelStyle = getComputedStyle(panel);
+          const panelBottom = Number.parseFloat(panelStyle.bottom);
+          const panelMaxHeight = Number.parseFloat(panelStyle.maxHeight);
+          const bottom = Math.max(top + 1, this.height - panelBottom - panelMaxHeight - 12);
+          this.field = {
+            x: 12,
+            y: top,
+            w: Math.max(1, this.width - 24),
+            h: bottom - top,
+          };
+        }
+
         // Rejilla con variación: las keywords quedan repartidas sin encimarse.
-        layoutKeywords() {
-          if (this.keywordLayoutInitialized) return;
+        layoutKeywords(force = false) {
+          if (this.keywordLayoutInitialized && !force) return;
           const random = seededRandom(151);
           const count = this.keywordParticles.length;
           const columns = Math.max(1, Math.round(Math.sqrt((count * this.field.w) / this.field.h)));
@@ -383,6 +408,12 @@
         }
 
         pushKeywordsFromOverlays() {
+          if (this.isMobile) {
+            this.updateFieldBounds();
+            this.layoutKeywords(true);
+            return;
+          }
+
           const selectors = [
             ".topbar h2",
             ".species-button",
@@ -684,13 +715,20 @@
             const keywordSizeMultiplier = FEATURED_KEYWORD_IDS.has(particle.id)
               ? this.featuredKeywordRadius / particleRadius
               : KEYWORD_SIZE_OVERRIDES.get(particle.id) ?? 1;
-            const targetScale = isKeyword ? keywordScale * keywordSizeMultiplier : ambientScale;
+            const targetScale = isKeyword
+              ? keywordScale * keywordSizeMultiplier * (this.isMobile ? 0.9 : 1)
+              : ambientScale;
             const scale = lerp(logoScale, targetScale, local);
             particle.drx = Math.max(minimumRadius, particle.rx * scale);
             particle.dry = Math.max(minimumRadius, particle.ry * scale);
             const edge = isKeyword ? Math.max(particle.drx, particle.dry) : 0;
-            particle.x = clamp(x, edge, width - edge);
-            particle.y = clamp(y, edge, height - edge);
+            const constrainToField = this.isMobile && isKeyword && local === 1;
+            const minX = constrainToField ? field.x : 0;
+            const minY = constrainToField ? field.y : 0;
+            const maxX = constrainToField ? field.x + field.w : width;
+            const maxY = constrainToField ? field.y + field.h : height;
+            particle.x = clamp(x, minX + edge, maxX - edge);
+            particle.y = clamp(y, minY + edge, maxY - edge);
             particle.drot = (particle.rot + time * particle.spin) * local;
           }
         }
@@ -804,9 +842,9 @@
             const flash = Math.pow(particle.e, 0.8) * bio;
             const radius = Math.max(particle.drx, particle.dry);
             if (!particle.keyword) {
-              const alpha = (0.55 + flash * 0.45) * fade;
+              const alpha = (0.42 + flash * 0.45) * fade;
               this.glow(flash > 0.6 ? "related" : "cyan", particle.x, particle.y,
-                radius * (4 + flash * 4), (settings.baseGlow * 0.5 + flash * 0.8) * fade);
+                radius * (4 + flash * 4), (settings.baseGlow * 0.25 + flash * 0.55) * fade);
               this.core(flash > 0.75 ? "related" : "cyan", alpha, particle.x, particle.y,
                 particle.drx, particle.dry, particle.drot);
               continue;
