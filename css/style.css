@@ -215,7 +215,7 @@ body.is-exploring .welcome {
   margin: 0;
   color: #b6cbd0;
   font-size: clamp(0.9rem, 1.4vw, 1.02rem);
-  line-height: 1.65;
+  line-height: 1.8;
   text-wrap: pretty;
 }
 
